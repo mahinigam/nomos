@@ -4,6 +4,20 @@
 
 NOMOS is an adversarial mechanism-design and fraud-economics DSL built on a pure functional Haskell engine with an interactive React + Three.js visual lab. You write policy rules in concise `.nomos` syntax, pit coinductive game-theoretic strategies against each other over infinite horizons, and let QuickCheck act as an automated red team that discovers profitable deviations and shrinks them down to minimal exploit traces.
 
+<p align="center">
+  <a href="https://nomos-lab.vercel.app/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="./assets/manifold-dark.svg" />
+      <source media="(prefers-color-scheme: light)" srcset="./assets/manifold-light.svg" />
+      <img alt="NOMOS 3D Payoff Manifold — Stacked Isometric Ridge Art showing Pareto Ridge, Nash Equilibrium, Exploit Valley, and Repeated-Game Orbit" src="./assets/manifold-light.svg" width="100%" />
+    </picture>
+  </a>
+</p>
+
+<p align="center">
+  <sub>Interactive 3D playground live at <a href="https://nomos-lab.vercel.app/"><strong>nomos-lab.vercel.app</strong></a> · Generated directly from NOMOS&rsquo;s <code>evalManifold</code> equation</sub>
+</p>
+
 ---
 
 ## What It Can Do
