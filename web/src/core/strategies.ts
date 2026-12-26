@@ -205,11 +205,13 @@ export const STRATEGY_META: Record<StrategyId, StrategyMeta> = {
       { id: 'Evasive', label: 'Evasive', action: 'C', x: 236, y: 108 }
     ],
     transitions: [
+      { from: 'MaskC', to: 'MaskC', onInput: 'C', label: 'C / C' },
       { from: 'MaskC', to: 'ProbeD', onInput: 'C', label: 'C / D' },
       { from: 'ProbeD', to: 'MaskC', onInput: 'C', label: 'C / C' },
       { from: 'MaskC', to: 'Evasive', onInput: 'D', label: 'D / C' },
       { from: 'ProbeD', to: 'Evasive', onInput: 'D', label: 'D / C' },
-      { from: 'Evasive', to: 'MaskC', onInput: 'C', label: 'C / C' }
+      { from: 'Evasive', to: 'MaskC', onInput: 'C', label: 'C / C' },
+      { from: 'Evasive', to: 'Evasive', onInput: 'D', label: 'D / C' }
     ]
   }
 };

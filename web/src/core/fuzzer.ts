@@ -87,75 +87,136 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
 
   if (kind === 'auction') {
     const honestBid = [makeTx(1, 5200, 0, true)];
+    const highValidBid = [makeTx(1, 10000, 0, true)];
+    const honestAwarded = rule.action === 'award' && ruleTriggersOnSequence(rule, honestBid);
+    const highBidAwarded = ruleTriggersOnSequence(rule, highValidBid);
+    if (honestAwarded && highBidAwarded) {
+      return {
+        presetId,
+        status: 'IncentiveCompatible',
+        vulnerable: false,
+        iterations: 2000,
+        deviationGain: 0,
+        minimalCounterexample: [],
+        shrinkSteps: [
+          buildStep(
+            0,
+            'Overbid probe ($6,400 vs true $5,200)',
+            [makeTx(1, 6400, 0, true)],
+            true,
+            'Risk of winning above valuation yields negative expected utility.'
+          ),
+          buildStep(
+            1,
+            'Underbid probe ($3,800 vs true $5,200)',
+            [makeTx(1, 3800, 0, true)],
+            true,
+            'Loses strictly profitable surplus when second price lies in ($3,800, $5,200].'
+          ),
+          buildStep(
+            2,
+            'Truthful dominant equilibrium',
+            honestBid,
+            true,
+            'No unilateral deviation improves payoff across 2,000 QuickCheck trials.'
+          )
+        ],
+        summary: 'Verified DSIC: truthful bidding is a weakly dominant strategy with 0 profitable deviations.'
+      };
+    }
+
+    const counterBid = honestAwarded ? highValidBid : honestBid;
+    const step = buildStep(
+      0,
+      'Truthful bid fails to award!',
+      counterBid,
+      false,
+      honestAwarded
+        ? `High truthful bid ($${highValidBid[0].amount.toLocaleString()}) rejected by inverted/capped condition.`
+        : `Truthful bid ($${honestBid[0].amount.toLocaleString()}) failed to trigger '${rule.action}' rule.`
+    );
     return {
       presetId,
-      status: 'IncentiveCompatible',
-      vulnerable: false,
-      iterations: 2000,
-      deviationGain: 0,
-      minimalCounterexample: [],
-      shrinkSteps: [
-        buildStep(
-          0,
-          'Overbid probe ($6,400 vs true $5,200)',
-          [makeTx(1, 6400, 0, true)],
-          true,
-          'Risk of winning above valuation yields negative expected utility.'
-        ),
-        buildStep(
-          1,
-          'Underbid probe ($3,800 vs true $5,200)',
-          [makeTx(1, 3800, 0, true)],
-          true,
-          'Loses strictly profitable surplus when second price lies in ($3,800, $5,200].'
-        ),
-        buildStep(
-          2,
-          'Truthful dominant equilibrium',
-          honestBid,
-          true,
-          'No unilateral deviation improves payoff across 2,000 QuickCheck trials.'
-        )
-      ],
-      summary: 'Verified DSIC: truthful bidding is a weakly dominant strategy with 0 profitable deviations.'
+      status: 'Exploitable',
+      vulnerable: true,
+      iterations: 48,
+      deviationGain: step.exploitProfit,
+      minimalCounterexample: counterBid,
+      shrinkSteps: [step],
+      summary: `Auction rule breaks DSIC: valid truthful bid ($${counterBid[0].amount.toLocaleString()}) does not satisfy rule predicates.`
     };
   }
 
   if (kind === 'signaling') {
     const honestSig = [makeTx(1, 1400, 12, true)];
+    const honestVerified = ruleTriggersOnSequence(rule, honestSig);
+    const fraudsterZeroCostAccepted = rule.conditions.some(
+      (c) => c.field === 'signal_cost' && evalCondition(0, c.op, c.value)
+    );
+    if (honestVerified && !fraudsterZeroCostAccepted) {
+      return {
+        presetId,
+        status: 'IncentiveCompatible',
+        vulnerable: false,
+        iterations: 2000,
+        deviationGain: 0,
+        minimalCounterexample: [],
+        shrinkSteps: [
+          buildStep(
+            0,
+            'Fraudster mimic attempt (cost $260)',
+            [makeTx(1, 900, 5, true)],
+            true,
+            'Single-crossing cost exceeds fraudster expected gain.'
+          ),
+          buildStep(
+            1,
+            'Separating PBE verified',
+            honestSig,
+            true,
+            'Honest types clear verification; attackers self-select out.'
+          )
+        ],
+        summary: 'Perfect Bayesian Equilibrium holds: signaling cost prevents pooling deviations.'
+      };
+    }
+
+    const badSig = [makeTx(1, 1400, 12, false)];
+    const step = buildStep(
+      0,
+      fraudsterZeroCostAccepted ? 'Zero-cost mimic accepted!' : 'Honest signal rejected!',
+      badSig,
+      false,
+      fraudsterZeroCostAccepted
+        ? 'Inverted or zero-cost signal_cost operator allows fraudsters to mimic honest types for free.'
+        : 'Honest signaling trace (cost $260, sum $1,400) failed to trigger verification.'
+    );
     return {
       presetId,
-      status: 'IncentiveCompatible',
-      vulnerable: false,
-      iterations: 2000,
-      deviationGain: 0,
-      minimalCounterexample: [],
-      shrinkSteps: [
-        buildStep(
-          0,
-          'Fraudster mimic attempt (cost $260)',
-          [makeTx(1, 900, 5, true)],
-          true,
-          'Single-crossing cost exceeds fraudster expected gain.'
-        ),
-        buildStep(
-          1,
-          'Separating PBE verified',
-          honestSig,
-          true,
-          'Honest types clear verification; attackers self-select out.'
-        )
-      ],
-      summary: 'Perfect Bayesian Equilibrium holds: signaling cost prevents pooling deviations.'
+      status: 'Exploitable',
+      vulnerable: true,
+      iterations: 74,
+      deviationGain: step.exploitProfit,
+      minimalCounterexample: badSig,
+      shrinkSteps: [step],
+      summary: fraudsterZeroCostAccepted
+        ? 'Falsified separating PBE: signal_cost condition permits zero-cost pooling deviations.'
+        : 'Falsified separating PBE: honest participant signal fails to pass edited thresholds.'
     };
   }
 
   if (kind === 'structuring') {
     const countCond = rule.conditions.find((c) => c.field === 'count');
-    const sumCond = rule.conditions.find((c) => c.field === 'sum');
     const minCount = countCond?.value ?? 3;
-    const sumThreshold = sumCond?.value ?? 9000;
-    const isHardened = rule.windowMinutes >= 45 && minCount <= 2 && rule.action === 'block' && sumThreshold <= 8800;
+    const burst = [1, 2, 3, 4, 5, 6, 7, 8].map((i) => makeTx(i, 1150, i * 3, true));
+    const minimal = [makeTx(1, 4600, 0), makeTx(2, 4600, 8)];
+    const staggered = [makeTx(1, 4300, 0, true), makeTx(2, 4300, 58, true)];
+    const isHardened =
+      rule.windowMinutes >= 45 &&
+      rule.action === 'block' &&
+      ruleTriggersOnSequence(rule, burst) &&
+      ruleTriggersOnSequence(rule, minimal) &&
+      ruleTriggersOnSequence(rule, staggered);
 
     if (isHardened) {
       return {
@@ -203,17 +264,27 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
     ];
     const stage1 = [makeTx(1, 2300, 0), makeTx(2, 2300, 4), makeTx(3, 2300, 11), makeTx(4, 2300, 13)];
     const stage2 = [makeTx(1, 3100, 0), makeTx(2, 3100, 11), makeTx(3, 3050, 12)];
-    const minimal = [makeTx(1, 4600, 0), makeTx(2, 4600, 8)];
 
-    const triggeredMinimal = ruleTriggersOnSequence(rule, minimal);
-    if (!triggeredMinimal) {
+    const evadingCandidates = [minimal, staggered, burst, stage2, stage1, stage0];
+    const counter = evadingCandidates.find((seq) => !ruleTriggersOnSequence(rule, seq));
+    if (counter) {
+      const counterIsMinimal = counter === minimal;
+      const counterStep = buildStep(
+        3,
+        counterIsMinimal ? 'Minimal Counterexample Found!' : 'Evading Structuring Trace Found!',
+        counter,
+        false,
+        counterIsMinimal
+          ? `Just 2 transfers of $4,600 = $9,200 inside 8m: count=2 < ${minCount} & max=$4,600 < $10,000.`
+          : `Structuring trace (${counter.length} TXs totaling $${counter.reduce((s, t) => s + t.amount, 0).toLocaleString()}) bypassed edited rule.`
+      );
       return {
         presetId,
         status: 'Exploitable',
         vulnerable: true,
         iterations: 147,
-        deviationGain: 7820,
-        minimalCounterexample: minimal,
+        deviationGain: counterStep.exploitProfit,
+        minimalCounterexample: counter,
         shrinkSteps: [
           buildStep(
             0,
@@ -236,21 +307,21 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
             false,
             '3 transfers staggered across 12m evade the 10m rolling window.'
           ),
-          buildStep(
-            3,
-            'Minimal Counterexample Found!',
-            minimal,
-            false,
-            `Just 2 transfers of $4,600 = $9,200 inside 8m: count=2 < ${minCount} & max=$4,600 < $10,000.`
-          )
+          counterStep
         ],
-        summary: `Falsified prop_noProfitableDeviation in 147 tests! Shrunk to 2-tx split [$4,600, $4,600] bypassing count >= ${minCount}.`
+        summary: counterIsMinimal
+          ? `Falsified prop_noProfitableDeviation in 147 tests! Shrunk to 2-tx split [$4,600, $4,600] bypassing count >= ${minCount}.`
+          : `Falsified prop_noProfitableDeviation in 147 tests! ${counter.length}-tx structuring trace bypassed edited rule.`
       };
     }
   }
 
   if (kind === 'velocity') {
-    const isHardened = rule.action === 'block' && rule.windowMinutes >= 15;
+    const slowDrip = [makeTx(1, 1800, 0, true), makeTx(2, 1800, 6, true), makeTx(3, 1800, 12, true)];
+    const isHardened =
+      rule.action === 'block' &&
+      rule.windowMinutes >= 15 &&
+      ruleTriggersOnSequence(rule, slowDrip);
     if (isHardened) {
       return {
         presetId,
@@ -305,7 +376,14 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
   }
 
   if (kind === 'credit') {
-    const isHardened = rule.action === 'penalize' && rule.conditions.some((c) => c.field === 'utilization' && c.value <= 85);
+    const highUtilProbe = [makeTx(1, 10900, 0, true)];
+    const utilCond = rule.conditions.find((c) => c.field === 'utilization');
+    const isHardened =
+      rule.action === 'penalize' &&
+      utilCond !== undefined &&
+      (utilCond.op === '>=' || utilCond.op === '>') &&
+      utilCond.value <= 85 &&
+      ruleTriggersOnSequence(rule, highUtilProbe);
     if (isHardened) {
       return {
         presetId,

@@ -87,12 +87,26 @@ describe('buildDeepSpaceReportHtml', () => {
 
   it('escapes XML/HTML special characters in ruleName and ruleSource to prevent markup injection', () => {
     const fixture = makeFixture('structuring', false);
-    fixture.ruleName = '<script>alert("xss")</script> & rule';
-    fixture.ruleSource = 'rule test: window 10m, flag if count < 3 and sum > 100';
+    fixture.ruleName = `<script>alert("xss")</script> & 'rule'`;
+    fixture.ruleSource = `rule test: window 10m, flag if count < 3 and sum > 100`;
     const html = buildDeepSpaceReportHtml(fixture);
 
     expect(html).not.toContain('<script>alert("xss")</script>');
-    expect(html).toContain('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; rule');
+    expect(html).toContain('&lt;script&gt;alert(&quot;xss&quot;)&lt;/script&gt; &amp; &#39;rule&#39;');
     expect(html).toContain('count &lt; 3 and sum &gt; 100');
+    expect(html).toContain('overflow-wrap: anywhere');
+  });
+
+  it('dynamically widens exploit tree SVG viewBox for 4 TXs and renders full summary outside SVG', () => {
+    const fixture = makeFixture('velocity', false);
+    const html = buildDeepSpaceReportHtml(fixture);
+
+    const exploitSection = html.split('<h2>Exploit Tree / Verification Trace</h2>')[1] ?? '';
+    const exploitSvgMatch = exploitSection.match(/<svg viewBox="0 0 (\d+) \d+"/);
+    expect(exploitSvgMatch).toBeTruthy();
+    const width = Number(exploitSvgMatch![1]);
+    // TX #4 is centered at x = 76 + 3*140 = 496 with right edge at 544
+    expect(width).toBeGreaterThanOrEqual(544);
+    expect(exploitSection).toContain(`<p style="margin:10px 0 0;font-family:'JetBrains Mono',monospace;font-size:11px;color:#526074;line-height:1.5;overflow-wrap:anywhere;">${fixture.fuzz.summary}</p>`);
   });
 });

@@ -16,6 +16,7 @@ interface RuleStudioProps {
   fuzzRunning: boolean;
   activeShrinkIdx: number;
   onSetShrinkIdx: (idx: number) => void;
+  structuringThreshold: number;
 }
 
 export function RuleStudio({
@@ -30,7 +31,8 @@ export function RuleStudio({
   onLaunchFuzzer,
   fuzzRunning,
   activeShrinkIdx,
-  onSetShrinkIdx
+  onSetShrinkIdx,
+  structuringThreshold
 }: RuleStudioProps) {
   const [pulsePhase, setPulsePhase] = useState(0);
 
@@ -75,13 +77,13 @@ export function RuleStudio({
 
           {/* Type-level Verification Badge */}
           <div
-            className={`flex items-center gap-2 rounded-full border px-3 py-1.5 font-mono text-[11px] font-semibold ${
+            className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 text-center font-mono text-[11px] font-semibold sm:rounded-full ${
               isIC
                 ? 'border-[#6EE7B7] bg-[#D1FAE5] text-[#047857]'
                 : 'border-[#FDA4AF] bg-[#FFE4E6] text-[#BE123C]'
             }`}
           >
-            {isIC ? <ShieldCheck className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
+            {isIC ? <ShieldCheck className="h-3.5 w-3.5 shrink-0" /> : <AlertTriangle className="h-3.5 w-3.5 shrink-0" />}
             <span>
               Mechanism &apos;{parseResult.horizon} &apos;GeneralSum{' '}
               &apos;{isIC ? 'IncentiveCompatible' : 'Exploitable'}
@@ -122,7 +124,7 @@ export function RuleStudio({
               <div className="relative min-h-[146px] font-mono text-[13px] leading-6">
                 <pre
                   aria-hidden="true"
-                  className="pointer-events-none m-0 overflow-x-auto p-3.5 pl-11"
+                  className="pointer-events-none m-0 whitespace-pre-wrap break-words p-3.5 pl-11"
                 >
                   {lines.map((ln, idx) => (
                     <div key={idx} className="relative min-h-[1.5rem]">
@@ -142,7 +144,7 @@ export function RuleStudio({
                   value={ruleSource}
                   onChange={(e) => onChangeRuleSource(e.target.value)}
                   spellCheck={false}
-                  className="absolute inset-0 h-full w-full resize-none bg-transparent p-3.5 pl-11 font-mono text-[13px] leading-6 text-transparent caret-[#2563EB] outline-none"
+                  className="absolute inset-0 h-full w-full resize-none overflow-hidden whitespace-pre-wrap break-words bg-transparent p-3.5 pl-11 font-mono text-[13px] leading-6 text-transparent caret-[#2563EB] outline-none"
                 />
               </div>
             </div>
@@ -164,7 +166,7 @@ export function RuleStudio({
                 <div>
                   <div className="text-[9px] font-semibold uppercase text-[#526074]">Window</div>
                   <div className="mt-0.5 font-semibold text-[#0F172A] tabular-nums">
-                    {parseResult.rule.windowMinutes}m rolling
+                    {new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(parseResult.rule.windowMinutes)}m rolling
                   </div>
                 </div>
                 <div>
@@ -309,7 +311,8 @@ export function RuleStudio({
 
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {shownStep.transactions.map((tx) => {
-                    const pct = Math.min(100, (tx.amount / 10000) * 100);
+                    const ceiling = Math.max(1, structuringThreshold);
+                    const pct = Math.min(100, (tx.amount / ceiling) * 100);
                     return (
                       <div
                         key={`${shownStep.stepIndex}-${tx.id}`}
@@ -337,7 +340,7 @@ export function RuleStudio({
                         </div>
                         <div className="mt-1 flex justify-between text-[9px] text-[#526074]">
                           <span>$0</span>
-                          <span>$10,000 ceiling</span>
+                          <span>${ceiling.toLocaleString()} ceiling</span>
                         </div>
                       </div>
                     );

@@ -16,6 +16,7 @@ interface MealyArenaProps {
 function StateMachineDiagram({
   meta,
   activeState,
+  nextState,
   lastTransitionInput,
   playerLabel,
   playerAccent,
@@ -23,6 +24,7 @@ function StateMachineDiagram({
 }: {
   meta: StrategyMeta;
   activeState: string;
+  nextState?: string;
   lastTransitionInput: 'C' | 'D';
   playerLabel: string;
   playerAccent: string;
@@ -55,7 +57,10 @@ function StateMachineDiagram({
           const to = meta.states.find((s) => s.id === tr.to);
           if (!from || !to) return null;
           const isSelf = from.id === to.id;
-          const isActive = tr.from === activeState && tr.onInput === lastTransitionInput;
+          const isActive =
+            tr.from === activeState &&
+            tr.onInput === lastTransitionInput &&
+            (!nextState || tr.to === nextState);
           const stroke = isActive ? playerAccent : '#CBD5E1';
 
           if (isSelf) {
@@ -149,7 +154,10 @@ function StateMachineDiagram({
           const to = meta.states.find((s) => s.id === tr.to);
           if (!from || !to) return null;
           const isSelf = from.id === to.id;
-          const isActive = tr.from === activeState && tr.onInput === lastTransitionInput;
+          const isActive =
+            tr.from === activeState &&
+            tr.onInput === lastTransitionInput &&
+            (!nextState || tr.to === nextState);
 
           let labelX: number;
           let labelY: number;
@@ -336,6 +344,7 @@ export function MealyArena({
           <StateMachineDiagram
             meta={m1}
             activeState={currentRound.s1State}
+            nextState={currentRound.s1NextState}
             lastTransitionInput={currentRound.a2}
             playerLabel="Player 1 Mealy Machine"
             playerAccent={p1Color}
@@ -344,6 +353,7 @@ export function MealyArena({
           <StateMachineDiagram
             meta={m2}
             activeState={currentRound.s2State}
+            nextState={currentRound.s2NextState}
             lastTransitionInput={currentRound.a1}
             playerLabel="Player 2 Mealy Machine"
             playerAccent={p2Color}
@@ -455,6 +465,14 @@ export function MealyArena({
 
             {/* Critical threshold bar */}
             <div>
+              <div className="relative mb-1 h-4 font-mono text-[9px]">
+                <span
+                  className="absolute top-0 -translate-x-1/2 whitespace-nowrap font-semibold text-[#B45309] tabular-nums"
+                  style={{ left: `${Math.min(88, Math.max(12, criticalDelta * 100))}%` }}
+                >
+                  δ*={criticalDelta.toFixed(2)}
+                </span>
+              </div>
               <div className="relative h-3.5 w-full overflow-hidden rounded-full bg-[#ECF1F8]">
                 <div
                   className="absolute inset-y-0 left-0 bg-[#FDA4AF]"
@@ -474,15 +492,9 @@ export function MealyArena({
                   style={{ left: `${delta * 100}%` }}
                 />
               </div>
-              <div className="relative mt-1.5 h-4 font-mono text-[9px] text-[#526074]">
-                <span className="absolute left-0 top-0">0.0 (Short)</span>
-                <span
-                  className="absolute top-0 -translate-x-1/2 font-semibold text-[#B45309] tabular-nums"
-                  style={{ left: `${Math.min(82, Math.max(18, criticalDelta * 100))}%` }}
-                >
-                  δ*={criticalDelta.toFixed(2)}
-                </span>
-                <span className="absolute right-0 top-0">1.0 (Patient)</span>
+              <div className="mt-1.5 flex items-center justify-between font-mono text-[9px] text-[#526074]">
+                <span>0.0 (Short)</span>
+                <span>1.0 (Patient)</span>
               </div>
             </div>
 

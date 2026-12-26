@@ -52,6 +52,7 @@ export default function App() {
   // Fuzzer shrinking animation state
   const [fuzzRunning, setFuzzRunning] = useState(false);
   const [activeShrinkIdx, setActiveShrinkIdx] = useState(0);
+  const fuzzTimerRef = useRef<number | null>(null);
 
   // Game-theoretic live sliders
   const [params, setParams] = useState<SimulationParams>({
@@ -75,6 +76,17 @@ export default function App() {
     () => runAdversarialFuzzer(activeRule, presetId),
     [activeRule, presetId]
   );
+  const fuzzResultRef = useRef(fuzzResult);
+  fuzzResultRef.current = fuzzResult;
+
+  const clearFuzzTimer = () => {
+    if (fuzzTimerRef.current !== null) {
+      window.clearInterval(fuzzTimerRef.current);
+      fuzzTimerRef.current = null;
+    }
+  };
+
+  useEffect(() => clearFuzzTimer, []);
 
   const rounds = useMemo(
     () => runRepeatedGame(s1, s2, params.delta, 24, params.penalty),
@@ -97,12 +109,16 @@ export default function App() {
   }, [toast]);
 
   const handleSelectPreset = (preset: PresetDefinition) => {
+    clearFuzzTimer();
+    setFuzzRunning(false);
     setPresetId(preset.id);
     setRuleSource(preset.source);
     setIsFixed(false);
   };
 
   const handleToggleFix = () => {
+    clearFuzzTimer();
+    setFuzzRunning(false);
     const preset = RULE_PRESETS.find((p) => p.id === presetId) ?? RULE_PRESETS[0];
     if (!isFixed) {
       setRuleSource(preset.fixedSource);
@@ -117,19 +133,21 @@ export default function App() {
 
   const handleLaunchFuzzer = () => {
     if (fuzzRunning) return;
+    clearFuzzTimer();
     setFuzzRunning(true);
     setActiveShrinkIdx(0);
-    const total = fuzzResult.shrinkSteps.length;
     let i = 0;
-    const stepTimer = window.setInterval(() => {
+    fuzzTimerRef.current = window.setInterval(() => {
+      const currentFuzz = fuzzResultRef.current;
+      const total = currentFuzz.shrinkSteps.length;
       i += 1;
       if (i >= total) {
-        window.clearInterval(stepTimer);
+        clearFuzzTimer();
         setFuzzRunning(false);
         setActiveShrinkIdx(Math.max(0, total - 1));
         setToast(
-          fuzzResult.vulnerable
-            ? `Minimal exploit isolated (${fuzzResult.minimalCounterexample.length} TXs)`
+          currentFuzz.vulnerable
+            ? `Minimal exploit isolated (${currentFuzz.minimalCounterexample.length} TXs)`
             : 'No profitable deviation found across 2,000 trials'
         );
       } else {
@@ -210,9 +228,9 @@ export default function App() {
         {/* Center Segmented View Tabs */}
         <nav className="pointer-events-auto hud-glass order-3 flex w-full items-center justify-between gap-1 rounded-2xl bg-[#ECF1F8]/90 p-1 sm:order-2 sm:w-auto sm:justify-center">
           {[
-            { id: 'orbit' as ActiveTab, label: '3D Orbit', icon: Orbit },
-            { id: 'studio' as ActiveTab, label: 'Rule Studio', icon: ShieldAlert },
-            { id: 'arena' as ActiveTab, label: 'Mealy Arena', icon: GitBranch }
+            { id: 'orbit' as ActiveTab, label: '3D Orbit', shortLabel: 'Orbit', icon: Orbit },
+            { id: 'studio' as ActiveTab, label: 'Rule Studio', shortLabel: 'Studio', icon: ShieldAlert },
+            { id: 'arena' as ActiveTab, label: 'Mealy Arena', shortLabel: 'Arena', icon: GitBranch }
           ].map((item) => {
             const Icon = item.icon;
             const active = tab === item.id;
@@ -220,14 +238,15 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`tactile-btn flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium sm:flex-none sm:px-3 ${
+                className={`tactile-btn flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-medium sm:flex-none sm:px-3 ${
                   active
                     ? 'bg-white font-semibold text-[#1D4ED8] shadow-[0_2px_8px_rgba(15,23,42,0.08)] ring-1 ring-slate-900/6'
                     : 'text-[#526074] hover:bg-white/60 hover:text-[#0F172A]'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5 shrink-0" />
-                <span className="whitespace-nowrap">{item.label}</span>
+                <span className="whitespace-nowrap sm:hidden">{item.shortLabel}</span>
+                <span className="hidden whitespace-nowrap sm:inline">{item.label}</span>
               </button>
             );
           })}
@@ -388,7 +407,10 @@ export default function App() {
                   {isIC ? 'Verified' : 'Exploitable'}
                 </span>
               </div>
-              <div className="mt-1 font-mono text-xs font-bold text-[#0F172A]">
+              <div
+                className="mt-1 min-w-0 truncate font-mono text-xs font-bold text-[#0F172A]"
+                title={activeRule.name}
+              >
                 {activeRule.name}
               </div>
               <div className="mt-2.5 flex gap-1.5">
@@ -445,6 +467,8 @@ export default function App() {
             onSelectPreset={handleSelectPreset}
             ruleSource={ruleSource}
             onChangeRuleSource={(src) => {
+              clearFuzzTimer();
+              setFuzzRunning(false);
               setRuleSource(src);
               setIsFixed(false);
             }}
@@ -456,6 +480,7 @@ export default function App() {
             fuzzRunning={fuzzRunning}
             activeShrinkIdx={activeShrinkIdx}
             onSetShrinkIdx={setActiveShrinkIdx}
+            structuringThreshold={params.structuringThreshold}
           />
         </div>
       )}

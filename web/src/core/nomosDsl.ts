@@ -153,6 +153,13 @@ export function parseNomosRule(source: string): ParseResult {
   const rawNum = windowMatch ? parseFloat(windowMatch[1]) : 10;
   const unit = (windowMatch?.[2] ?? 'm').toLowerCase();
   const windowMinutes = unit === 'h' ? rawNum * 60 : unit === 's' ? rawNum / 60 : rawNum;
+  if (windowMatch && (!Number.isFinite(windowMinutes) || windowMinutes < 0 || windowMinutes > 10_000_000)) {
+    errors.push({
+      line: 2,
+      col: 3,
+      message: 'Window duration must be finite and at most 10,000,000 minutes.'
+    });
+  }
 
   const actionMatch = body.match(/\b(flag|block|verify|award|penalize)\s+if\s+(.+)$/i);
   if (!actionMatch) {

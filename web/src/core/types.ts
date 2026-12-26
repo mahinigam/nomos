@@ -102,7 +102,7 @@ export interface RoundStep {
 
 export interface SimulationParams {
   delta: number; // Shadow of the Future ∈ [0.1, 0.99]
-  penalty: number; // Regulatory/deviation penalty multiplier ∈ [0.5, 5.0]
+  penalty: number; // Regulatory/deviation penalty multiplier ∈ [0.5, 4.0]
   structuringThreshold: number; // Structuring detection ceiling ($) ∈ [5000, 15000]
 }
 

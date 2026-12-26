@@ -106,6 +106,15 @@ describe('Mealy machine strategy transitions', () => {
     const retalRun = drive(createAdaptiveSmurfer(), ['C', 'D', 'C', 'C']);
     expect(retalRun.outputs).toEqual(['C', 'C', 'C', 'D']);
     expect(retalRun.states).toEqual(['MaskC', 'MaskC', 'Evasive', 'MaskC', 'ProbeD']);
+
+    // Verify STRATEGY_META.adaptiveSmurfer.transitions includes MaskC->MaskC and Evasive->Evasive
+    const smurfMeta = STRATEGY_LIST.find((m) => m.id === 'adaptiveSmurfer')!;
+    expect(
+      smurfMeta.transitions.some((t) => t.from === 'MaskC' && t.to === 'MaskC' && t.onInput === 'C')
+    ).toBe(true);
+    expect(
+      smurfMeta.transitions.some((t) => t.from === 'Evasive' && t.to === 'Evasive' && t.onInput === 'D')
+    ).toBe(true);
   });
 
   it('strategies are pure and immutable across branching calls', () => {

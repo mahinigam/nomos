@@ -6,7 +6,8 @@ function escapeXml(str: string): string {
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 export function buildDeepSpaceReportHtml(opts: {
@@ -37,10 +38,13 @@ export function buildDeepSpaceReportHtml(opts: {
     .map((r, i) => `${i === 0 ? 'M' : 'L'} ${mapX(r.u1).toFixed(1)} ${mapY(r.u2).toFixed(1)}`)
     .join(' ');
 
-  const exploitNodesSvg = (fuzz.minimalCounterexample.length > 0 ? fuzz.minimalCounterexample : [])
+  const exploitCount = fuzz.minimalCounterexample.length;
+  const exploitSvgWidth = Math.max(420, 76 + Math.max(0, exploitCount - 1) * 140 + 76);
+
+  const exploitNodesSvg = (exploitCount > 0 ? fuzz.minimalCounterexample : [])
     .map((tx, idx) => {
       const x = 76 + idx * 140;
-      const y = 100;
+      const y = 94;
       return `
         <g transform="translate(${x}, ${y})">
           <rect x="-48" y="-26" width="96" height="52" rx="10" fill="#FFE4E6" stroke="#F43F5E" stroke-width="1.5"/>
@@ -48,7 +52,7 @@ export function buildDeepSpaceReportHtml(opts: {
           <text x="0" y="13" text-anchor="middle" fill="#0F172A" font-family="monospace" font-size="12" font-weight="700">$${tx.amount.toLocaleString()}</text>
           <text x="0" y="40" text-anchor="middle" fill="#526074" font-family="monospace" font-size="10">t=${tx.timestampMin}m</text>
         </g>
-        ${idx < fuzz.minimalCounterexample.length - 1 ? `<line x1="${x + 50}" y1="${y}" x2="${x + 90}" y2="${y}" stroke="#F43F5E" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
+        ${idx < exploitCount - 1 ? `<line x1="${x + 50}" y1="${y}" x2="${x + 90}" y2="${y}" stroke="#F43F5E" stroke-width="1.5" stroke-dasharray="4 3"/>` : ''}
       `;
     })
     .join('');
@@ -65,7 +69,7 @@ export function buildDeepSpaceReportHtml(opts: {
     .badge { display: inline-block; padding: 6px 14px; border-radius: 999px; font-family: "JetBrains Mono", monospace; font-size: 11px; font-weight: 700; border: 1px solid ${statusBorder}; color: ${statusColor}; background: ${statusBg}; }
     .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
     .card { background: #FFFFFF; border: 1px solid rgba(15,23,42,0.09); border-radius: 16px; padding: 18px; box-shadow: 0 4px 16px -4px rgba(15,23,42,0.06); }
-    h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.025em; color: #0F172A; }
+    h1 { margin: 0 0 6px; font-size: 24px; letter-spacing: -0.025em; color: #0F172A; overflow-wrap: anywhere; }
     h2 { margin: 0 0 12px; font-size: 11px; font-family: "JetBrains Mono", monospace; text-transform: uppercase; letter-spacing: 0.1em; color: #526074; }
     pre { margin: 0; background: #F0F4FA; padding: 14px; border-radius: 10px; border: 1px solid rgba(15,23,42,0.10); color: #0F172A; font-family: "JetBrains Mono", monospace; font-size: 12px; overflow-x: auto; line-height: 1.55; }
     .metric-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
@@ -124,11 +128,11 @@ export function buildDeepSpaceReportHtml(opts: {
         <h2>Exploit Tree / Verification Trace</h2>
         ${
           fuzz.vulnerable
-            ? `<svg viewBox="0 0 420 190" width="100%" style="background:#FFF1F2;border-radius:10px;border:1px solid #FECDD3;">
+            ? `<svg viewBox="0 0 ${exploitSvgWidth} 156" width="100%" style="background:#FFF1F2;border-radius:10px;border:1px solid #FECDD3;">
                  <text x="20" y="30" fill="#BE123C" font-family="monospace" font-size="11" font-weight="700">SHRUNK COUNTEREXAMPLE (${fuzz.minimalCounterexample.length} TXs)</text>
                  ${exploitNodesSvg}
-                 <text x="20" y="172" fill="#526074" font-family="monospace" font-size="10">${escapeXml(fuzz.summary.slice(0, 68))}</text>
-               </svg>`
+               </svg>
+               <p style="margin:10px 0 0;font-family:'JetBrains Mono',monospace;font-size:11px;color:#526074;line-height:1.5;overflow-wrap:anywhere;">${escapeXml(fuzz.summary)}</p>`
             : `<svg viewBox="0 0 420 190" width="100%" style="background:#ECFDF5;border-radius:10px;border:1px solid #A7F3D0;">
                  <circle cx="210" cy="86" r="42" fill="#D1FAE5" stroke="#10B981" stroke-width="2"/>
                  <text x="210" y="92" text-anchor="middle" fill="#047857" font-family="monospace" font-size="15" font-weight="700">PROOF OK</text>
@@ -151,7 +155,8 @@ export function downloadDeepSpaceReport(html: string, ruleName: string): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `nomos-report-${ruleName.replace(/[^a-z0-9_-]/gi, '_')}.html`;
+  const safeName = ruleName.replace(/[^a-z0-9_-]/gi, '_').slice(0, 64);
+  a.download = `nomos-report-${safeName}.html`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

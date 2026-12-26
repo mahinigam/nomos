@@ -150,6 +150,12 @@ describe('parseNomosRule — edge values', () => {
     expect(res.ok).toBe(false);
     expect(res.errors.some((e) => e.message.includes('window'))).toBe(true);
   });
+
+  it('rejects absurdly large or non-finite window durations', () => {
+    const absurd = parseNomosRule('rule absurd_win: window 99999999999999999999999999m, flag if count >= 1');
+    expect(absurd.ok).toBe(false);
+    expect(absurd.errors.some((e) => e.message.includes('finite'))).toBe(true);
+  });
 });
 
 describe('parseNomosRule — invalid syntax diagnostics', () => {

@@ -104,9 +104,10 @@ export const MechanismOrbit = forwardRef<MechanismOrbitHandle, MechanismOrbitPro
       s1,
       s2,
       rounds,
-      autoOrbit
+      autoOrbit,
+      dimmed
     });
-    stateRef.current = { params, isVulnerable, s1, s2, rounds, autoOrbit };
+    stateRef.current = { params, isVulnerable, s1, s2, rounds, autoOrbit, dimmed };
 
     const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
     const controlsRef = useRef<OrbitControls | null>(null);
@@ -392,6 +393,7 @@ export const MechanismOrbit = forwardRef<MechanismOrbitHandle, MechanismOrbitPro
         if (paretoTube) {
           markersGroup.remove(paretoTube);
           paretoTube.geometry.dispose();
+          (paretoTube.material as THREE.Material).dispose();
         }
         const ridgePts: THREE.Vector3[] = [];
         for (let k = 0; k <= 28; k++) {
@@ -416,6 +418,7 @@ export const MechanismOrbit = forwardRef<MechanismOrbitHandle, MechanismOrbitPro
         if (trajTube) {
           markersGroup.remove(trajTube);
           trajTube.geometry.dispose();
+          (trajTube.material as THREE.Material).dispose();
         }
         const orbitPts: THREE.Vector3[] = [];
         const activeRounds = rds.slice(0, 14);
@@ -450,6 +453,10 @@ export const MechanismOrbit = forwardRef<MechanismOrbitHandle, MechanismOrbitPro
           });
           activeOrb = new THREE.Mesh(orbGeo, orbMat);
           markersGroup.add(activeOrb);
+        } else {
+          const orbMat = activeOrb.material as THREE.MeshStandardMaterial;
+          orbMat.color.set('#FFFFFF');
+          orbMat.emissive.set(STRATEGY_META[strat1].accent);
         }
       };
 
@@ -513,7 +520,7 @@ export const MechanismOrbit = forwardRef<MechanismOrbitHandle, MechanismOrbitPro
         rafId = requestAnimationFrame(animate);
         const t = clock.getElapsedTime();
 
-        controls.autoRotate = stateRef.current.autoOrbit && !dimmed;
+        controls.autoRotate = stateRef.current.autoOrbit && !stateRef.current.dimmed;
         controls.update();
 
         // Subtle marker breathing
