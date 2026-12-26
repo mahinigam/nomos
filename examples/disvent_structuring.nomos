@@ -1,0 +1,2 @@
+# Disvent AML Structuring Rule (vulnerable to 2-tx split smurfing under $10k)
+rule structuring: window 10m, flag if count >= 3 and sum >= 9000 and max < 10000

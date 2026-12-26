@@ -1,0 +1,2 @@
+# Bayesian signaling game (Spence single-crossing condition)
+rule signaling: honest_cost 200, fraud_cost 900, reward 500

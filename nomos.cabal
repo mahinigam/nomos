@@ -1,0 +1,50 @@
+cabal-version:      3.0
+name:               nomos
+version:            0.1.0.0
+synopsis:           Mechanism design, game-theoretic verification, and adversarial rule fuzzing
+description:
+    NOMOS is a pure functional Haskell engine for analyzing incentive compatibility,
+    repeated-game equilibria via coinductive Mealy machines, Folk Theorem critical
+    discount factors, VCG second-price auctions, and QuickCheck-powered adversarial
+    exploit discovery and shrinking over .nomos policy rules.
+license:            MIT
+author:             Mahi Nigam
+maintainer:         nomos@local
+build-type:         Simple
+
+common warnings
+    ghc-options: -Wall -Wno-unused-imports
+
+library
+    import:           warnings
+    exposed-modules:  Nomos.Types
+                    , Nomos.Strategy
+                    , Nomos.Game
+                    , Nomos.DSL
+                    , Nomos.Fuzzer
+                    , Nomos.Report
+    build-depends:    base >= 4.16 && < 5
+                    , containers >= 0.6
+                    , text >= 1.2
+                    , megaparsec >= 9.0
+                    , QuickCheck >= 2.14
+    hs-source-dirs:   src
+    default-language: Haskell2010
+
+executable nomos
+    import:           warnings
+    main-is:          Main.hs
+    build-depends:    base >= 4.16 && < 5
+                    , nomos
+    hs-source-dirs:   app
+    default-language: Haskell2010
+
+test-suite nomos-test
+    import:           warnings
+    default-language: Haskell2010
+    type:             exitcode-stdio-1.0
+    hs-source-dirs:   test
+    main-is:          Spec.hs
+    build-depends:    base >= 4.16 && < 5
+                    , nomos
+                    , QuickCheck >= 2.14

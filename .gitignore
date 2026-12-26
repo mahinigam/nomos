@@ -1,0 +1,30 @@
+# Haskell / Cabal
+dist-newstyle/
+dist/
+cabal.project.local*
+*.hi
+*.o
+*.dyn_hi
+*.dyn_o
+*.prof
+*.hp
+*.aux
+*.eventlog
+.ghc.environment.*
+
+# Web / Node
+web/node_modules/
+web/dist/
+web/.vite/
+*.tsbuildinfo
+
+# macOS / Editors
+.DS_Store
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Generated reports & logs
+*.log
+nomos_report.html

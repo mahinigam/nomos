@@ -1,0 +1,2 @@
+# Vickrey-Clarke-Groves second-price sealed-bid auction
+rule vcg_auction: format vcg, reserve 100

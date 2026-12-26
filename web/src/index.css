@@ -1,0 +1,187 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #F5F7FB;
+  --color-viewport: #EAF1FB;
+  --color-card: #FFFFFF;
+  --color-muted: #ECF1F8;
+  --color-code: #F0F4FA;
+  --color-ink: #0F172A;
+  --color-ink-secondary: #334155;
+  --color-ink-muted: #526074;
+  --color-cobalt: #2563EB;
+  --color-cobalt-hover: #1D4ED8;
+  --color-cobalt-soft: #DBEAFE;
+  --color-violet: #7C3AED;
+  --color-violet-soft: #EDE9FE;
+  --color-gold: #F59E0B;
+  --color-gold-ink: #B45309;
+  --color-gold-soft: #FEF3C7;
+  --color-mint: #10B981;
+  --color-mint-ink: #047857;
+  --color-mint-soft: #D1FAE5;
+  --color-coral: #F43F5E;
+  --color-coral-ink: #BE123C;
+  --color-coral-soft: #FFE4E6;
+  --color-tangerine: #EA580C;
+  --color-tangerine-soft: #FFEDD5;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background-color: #F5F7FB;
+    color: #0F172A;
+    overflow: hidden;
+    font-family: var(--font-sans);
+  }
+}
+
+.hud-glass {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  box-shadow:
+    0 12px 32px -10px rgba(15, 23, 42, 0.11),
+    0 1px 3px rgba(15, 23, 42, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.hud-glass-subtle {
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow: 0 6px 20px -6px rgba(15, 23, 42, 0.09);
+}
+
+.studio-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  box-shadow:
+    0 4px 16px -4px rgba(15, 23, 42, 0.06),
+    0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.studio-dot-grid {
+  background-color: #F5F7FB;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.065) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.tactile-btn {
+  transition:
+    transform 120ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    color 180ms var(--ease-out),
+    opacity 180ms var(--ease-out);
+}
+
+.tactile-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Tactile daylight range sliders */
+input[type="range"].nomos-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 5px;
+  border-radius: 9999px;
+  background: #CBD5E1;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type="range"].nomos-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #F59E0B;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(180, 83, 9, 0.32), 0 0 0 1px rgba(245, 158, 11, 0.35);
+  transition: transform 140ms var(--ease-out);
+}
+
+input[type="range"].nomos-slider.mint::-webkit-slider-thumb {
+  background: #10B981;
+  box-shadow: 0 2px 6px rgba(4, 120, 87, 0.32), 0 0 0 1px rgba(16, 185, 129, 0.35);
+}
+
+input[type="range"].nomos-slider.coral::-webkit-slider-thumb {
+  background: #F43F5E;
+  box-shadow: 0 2px 6px rgba(190, 18, 60, 0.32), 0 0 0 1px rgba(244, 63, 94, 0.35);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  input[type="range"].nomos-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.15);
+  }
+}
+
+/* Refined light scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.03);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.16);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(37, 99, 235, 0.45);
+}
+
+@keyframes pulse-ring {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.32);
+    opacity: 0;
+  }
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 1.9s var(--ease-out) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse-ring,
+  .animate-pulse {
+    animation: none !important;
+  }
+  .tactile-btn,
+  input[type="range"].nomos-slider::-webkit-slider-thumb {
+    transition: none !important;
+  }
+}

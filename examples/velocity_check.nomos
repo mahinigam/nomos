@@ -1,0 +1,2 @@
+# Transaction velocity check
+rule velocity: window 5m, max_count 5, max_amount 2500

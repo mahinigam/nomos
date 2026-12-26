@@ -1,0 +1,2 @@
+# Credit score cutoff rule
+rule credit_cutoff: max_score 850, cutoff 680, penalty 500
