@@ -49,7 +49,7 @@ function StateMachineDiagram({
           </marker>
         </defs>
 
-        {/* Transitions */}
+        {/* Layer 1: Transition Curves */}
         {meta.transitions.map((tr, i) => {
           const from = meta.states.find((s) => s.id === tr.from);
           const to = meta.states.find((s) => s.id === tr.to);
@@ -61,97 +61,45 @@ function StateMachineDiagram({
           if (isSelf) {
             const loopY = from.y - 54;
             const offsetX = tr.onInput === 'C' ? -24 : 24;
-            const labelX = from.x + (tr.onInput === 'C' ? -30 : 30);
-            const labelY = loopY + 3;
             return (
-              <g key={i}>
-                <path
-                  d={`M ${from.x - 11} ${from.y - 24} Q ${from.x + offsetX * 1.45} ${loopY} ${from.x + 11} ${from.y - 24}`}
-                  fill="none"
-                  stroke={stroke}
-                  strokeWidth={isActive ? 2.4 : 1.5}
-                  markerEnd={`url(#${isActive ? 'arrow-active-' : 'arrow-'}${meta.id})`}
-                />
-                <rect
-                  x={labelX - 19}
-                  y={labelY - 8}
-                  width="38"
-                  height="14"
-                  rx="7"
-                  fill="#FFFFFF"
-                  stroke={isActive ? playerAccent : '#E2E8F0'}
-                  strokeWidth="1"
-                />
-                <text
-                  x={labelX}
-                  y={labelY + 2}
-                  textAnchor="middle"
-                  fill={isActive ? playerAccent : '#526074'}
-                  fontFamily="JetBrains Mono, monospace"
-                  fontSize="8.5"
-                  fontWeight={isActive ? '700' : '500'}
-                >
-                  {tr.label}
-                </text>
-              </g>
+              <path
+                key={`curve-${i}`}
+                d={`M ${from.x - 11} ${from.y - 24} Q ${from.x + offsetX * 1.45} ${loopY} ${from.x + 11} ${from.y - 24}`}
+                fill="none"
+                stroke={stroke}
+                strokeWidth={isActive ? 2.4 : 1.5}
+                markerEnd={`url(#${isActive ? 'arrow-active-' : 'arrow-'}${meta.id})`}
+              />
             );
           }
 
           const isTri = meta.states.length >= 3;
           const curveOffset = isTri
             ? from.y === to.y
-              ? 36
-              : from.x < to.x
-                ? -24
+              ? from.x < to.x
+                ? 44
                 : 24
+              : from.x < to.x
+                ? -28
+                : 20
             : tr.from < tr.to
               ? -36
               : 36;
           const mx = (from.x + to.x) / 2;
           const my = (from.y + to.y) / 2 + curveOffset;
-          const labelY = isTri
-            ? from.y === to.y
-              ? my + 10
-              : curveOffset < 0
-                ? my - 8
-                : my + 8
-            : my + (curveOffset < 0 ? -9 : 10);
-          const labelX = isTri && from.y !== to.y ? mx + (mx < 150 ? -20 : 20) : mx;
           return (
-            <g key={i}>
-              <path
-                d={`M ${from.x} ${from.y} Q ${mx} ${my} ${to.x} ${to.y}`}
-                fill="none"
-                stroke={stroke}
-                strokeWidth={isActive ? 2.4 : 1.5}
-                markerEnd={`url(#${isActive ? 'arrow-active-' : 'arrow-'}${meta.id})`}
-              />
-              <rect
-                x={labelX - 19}
-                y={labelY - 8}
-                width="38"
-                height="14"
-                rx="7"
-                fill="#FFFFFF"
-                stroke={isActive ? playerAccent : '#E2E8F0'}
-                strokeWidth="1"
-              />
-              <text
-                x={labelX}
-                y={labelY + 2}
-                textAnchor="middle"
-                fill={isActive ? playerAccent : '#526074'}
-                fontFamily="JetBrains Mono, monospace"
-                fontSize="8.5"
-                fontWeight={isActive ? '700' : '500'}
-              >
-                {tr.label}
-              </text>
-            </g>
+            <path
+              key={`curve-${i}`}
+              d={`M ${from.x} ${from.y} Q ${mx} ${my} ${to.x} ${to.y}`}
+              fill="none"
+              stroke={stroke}
+              strokeWidth={isActive ? 2.4 : 1.5}
+              markerEnd={`url(#${isActive ? 'arrow-active-' : 'arrow-'}${meta.id})`}
+            />
           );
         })}
 
-        {/* States */}
+        {/* Layer 2: State Circles */}
         {meta.states.map((st) => {
           const active = st.id === activeState;
           return (
@@ -190,6 +138,77 @@ function StateMachineDiagram({
                 fontWeight="700"
               >
                 out: {st.action}
+              </text>
+            </g>
+          );
+        })}
+
+        {/* Layer 3: Edge Label Pills (always rendered above nodes so never occluded) */}
+        {meta.transitions.map((tr, i) => {
+          const from = meta.states.find((s) => s.id === tr.from);
+          const to = meta.states.find((s) => s.id === tr.to);
+          if (!from || !to) return null;
+          const isSelf = from.id === to.id;
+          const isActive = tr.from === activeState && tr.onInput === lastTransitionInput;
+
+          let labelX: number;
+          let labelY: number;
+
+          if (isSelf) {
+            labelX = from.x + (tr.onInput === 'C' ? -30 : 30);
+            labelY = from.y - 51;
+          } else {
+            const isTri = meta.states.length >= 3;
+            const curveOffset = isTri
+              ? from.y === to.y
+                ? from.x < to.x
+                  ? 44
+                  : 24
+                : from.x < to.x
+                  ? -28
+                  : 20
+              : tr.from < tr.to
+                ? -36
+                : 36;
+            const mx = (from.x + to.x) / 2;
+            const my = (from.y + to.y) / 2 + curveOffset;
+            if (isTri && from.y === to.y) {
+              // Bottom horizontal pair (MaskC <-> Evasive)
+              labelX = from.x < to.x ? mx : mx;
+              labelY = from.x < to.x ? my + 4 : my - 10;
+            } else if (isTri) {
+              // Diagonal edges around ProbeD: nudge cleanly outside circles
+              const leftSide = mx < 150;
+              labelX = leftSide ? mx - 12 : mx + 12;
+              labelY = curveOffset < 0 ? my - 6 : my - 10;
+            } else {
+              labelX = mx;
+              labelY = my + (curveOffset < 0 ? -9 : 10);
+            }
+          }
+
+          return (
+            <g key={`label-${i}`}>
+              <rect
+                x={labelX - 18}
+                y={labelY - 7.5}
+                width="36"
+                height="13.5"
+                rx="6.75"
+                fill="#FFFFFF"
+                stroke={isActive ? playerAccent : '#E2E8F0'}
+                strokeWidth="1"
+              />
+              <text
+                x={labelX}
+                y={labelY + 2}
+                textAnchor="middle"
+                fill={isActive ? playerAccent : '#526074'}
+                fontFamily="JetBrains Mono, monospace"
+                fontSize="8.5"
+                fontWeight={isActive ? '700' : '500'}
+              >
+                {tr.label}
               </text>
             </g>
           );
@@ -246,7 +265,7 @@ export function MealyArena({
 
   return (
     <div className="studio-dot-grid h-full w-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-20 pt-20">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-24 pt-28 sm:pb-20 sm:pt-20">
         {/* Top Controls: Strategy Matchup & Playback */}
         <div className="studio-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3.5">
           <div className="flex flex-wrap items-center gap-3">
@@ -455,10 +474,15 @@ export function MealyArena({
                   style={{ left: `${delta * 100}%` }}
                 />
               </div>
-              <div className="mt-1.5 flex justify-between font-mono text-[9px] text-[#526074]">
-                <span>0.0 (Short-sighted)</span>
-                <span>δ*={criticalDelta.toFixed(2)}</span>
-                <span>1.0 (Patient)</span>
+              <div className="relative mt-1.5 h-4 font-mono text-[9px] text-[#526074]">
+                <span className="absolute left-0 top-0">0.0 (Short)</span>
+                <span
+                  className="absolute top-0 -translate-x-1/2 font-semibold text-[#B45309] tabular-nums"
+                  style={{ left: `${Math.min(82, Math.max(18, criticalDelta * 100))}%` }}
+                >
+                  δ*={criticalDelta.toFixed(2)}
+                </span>
+                <span className="absolute right-0 top-0">1.0 (Patient)</span>
               </div>
             </div>
 

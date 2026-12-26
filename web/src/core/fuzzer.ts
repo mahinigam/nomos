@@ -327,12 +327,19 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
       };
     }
     const minimal = [makeTx(1, 6100, 0), makeTx(2, 6050, 12)];
+    const minimalStep = buildStep(
+      1,
+      'Minimal Counterexample Found!',
+      minimal,
+      false,
+      '2 draws totaling $12,150 (~93.5% utilization) slip right under the 95% cutoff.'
+    );
     return {
       presetId,
       status: 'Exploitable',
       vulnerable: true,
       iterations: 91,
-      deviationGain: 4860,
+      deviationGain: minimalStep.exploitProfit,
       minimalCounterexample: minimal,
       shrinkSteps: [
         buildStep(
@@ -342,13 +349,7 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
           false,
           'Borrower holds utilization at 93.4%, just below the 95% trigger.'
         ),
-        buildStep(
-          1,
-          'Minimal Counterexample Found!',
-          minimal,
-          false,
-          '2 draws totaling $12,150 (~93.5% utilization) slip right under the 95% cutoff.'
-        )
+        minimalStep
       ],
       summary: 'Falsified in 91 tests: borrower games utilization right below 95% cutoff.'
     };

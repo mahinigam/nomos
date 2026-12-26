@@ -182,9 +182,15 @@ export default function App() {
       />
 
       {/* Top Floating HUD Bar */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-center justify-between gap-3 px-4 py-3">
+      <header
+        className={`pointer-events-none absolute inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:flex-nowrap sm:gap-3 sm:px-4 sm:py-3 ${
+          tab !== 'orbit'
+            ? 'border-b border-slate-900/6 bg-[#F5F7FB]/88 backdrop-blur-md'
+            : ''
+        }`}
+      >
         {/* Brand */}
-        <div className="pointer-events-auto hud-glass flex items-center gap-3 rounded-2xl px-3.5 py-2">
+        <div className="pointer-events-auto hud-glass order-1 flex items-center gap-2.5 rounded-2xl px-3 py-1.5 sm:gap-3 sm:px-3.5 sm:py-2">
           <div className="relative flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563EB] to-[#10B981] text-white shadow-sm">
             <Orbit className="h-4 w-4" />
           </div>
@@ -202,7 +208,7 @@ export default function App() {
         </div>
 
         {/* Center Segmented View Tabs */}
-        <nav className="pointer-events-auto hud-glass flex items-center gap-1 rounded-2xl bg-[#ECF1F8]/90 p-1">
+        <nav className="pointer-events-auto hud-glass order-3 flex w-full items-center justify-between gap-1 rounded-2xl bg-[#ECF1F8]/90 p-1 sm:order-2 sm:w-auto sm:justify-center">
           {[
             { id: 'orbit' as ActiveTab, label: '3D Orbit', icon: Orbit },
             { id: 'studio' as ActiveTab, label: 'Rule Studio', icon: ShieldAlert },
@@ -214,24 +220,24 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setTab(item.id)}
-                className={`tactile-btn flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium ${
+                className={`tactile-btn flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium sm:flex-none sm:px-3 ${
                   active
                     ? 'bg-white font-semibold text-[#1D4ED8] shadow-[0_2px_8px_rgba(15,23,42,0.08)] ring-1 ring-slate-900/6'
                     : 'text-[#526074] hover:bg-white/60 hover:text-[#0F172A]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
-                <span>{item.label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0" />
+                <span className="whitespace-nowrap">{item.label}</span>
               </button>
             );
           })}
         </nav>
 
         {/* Right Actions: Export Report + Haskell Core */}
-        <div className="pointer-events-auto flex items-center gap-2">
+        <div className="pointer-events-auto order-2 flex items-center gap-1.5 sm:order-3 sm:gap-2">
           <button
             onClick={handleExportReport}
-            className="tactile-btn hud-glass flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 font-mono text-[11px] font-semibold text-[#0F172A] hover:border-[#10B981]/60 hover:text-[#047857]"
+            className="tactile-btn hud-glass flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-2 font-mono text-[11px] font-semibold text-[#0F172A] hover:border-[#10B981]/60 hover:text-[#047857] sm:px-3"
             title="Download standalone SVG + HTML Paper & Prism Report"
           >
             <Download className="h-3.5 w-3.5" />
@@ -240,7 +246,7 @@ export default function App() {
 
           <button
             onClick={() => setDrawerOpen(true)}
-            className="tactile-btn hud-glass flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 font-mono text-[11px] font-semibold text-[#1D4ED8] hover:border-[#2563EB]/50 hover:bg-[#DBEAFE]/60"
+            className="tactile-btn hud-glass flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-2 font-mono text-[11px] font-semibold text-[#1D4ED8] hover:border-[#2563EB]/50 hover:bg-[#DBEAFE]/60 sm:px-3"
             title="Open Haskell Core Architecture"
           >
             <Code2 className="h-3.5 w-3.5" />
@@ -253,7 +259,7 @@ export default function App() {
       {tab === 'orbit' && (
         <>
           {/* Left Floating Inspector Panel */}
-          <aside className="pointer-events-auto absolute left-4 top-20 z-20 flex w-[278px] max-w-[calc(100vw-2rem)] flex-col gap-2.5">
+          <aside className="pointer-events-auto absolute left-3 top-28 z-20 flex w-[278px] max-w-[calc(100vw-1.5rem)] flex-col gap-2.5 sm:left-4 sm:top-20">
             <div className="hud-glass rounded-2xl p-3.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.12em] text-[#526074]">
@@ -469,9 +475,15 @@ export default function App() {
       )}
 
       {/* Bottom Compact Telemetry Strip */}
-      <footer className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-center px-4 py-3">
-        <div className="pointer-events-auto hud-glass-subtle flex flex-wrap items-center gap-x-5 gap-y-1 rounded-full px-4 py-1.5 font-mono text-[10px] font-medium text-[#334155] tabular-nums">
-          <span className="flex items-center gap-1.5">
+      <footer
+        className={`pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center justify-center px-3 py-2.5 sm:px-4 sm:py-3 ${
+          tab !== 'orbit'
+            ? 'bg-gradient-to-t from-[#F5F7FB] via-[#F5F7FB]/85 to-transparent'
+            : ''
+        }`}
+      >
+        <div className="pointer-events-auto hud-glass-subtle flex max-w-[calc(100vw-1.5rem)] flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full px-3 py-1.5 font-mono text-[10px] font-medium text-[#334155] tabular-nums sm:gap-x-5 sm:px-4">
+          <span className="hidden items-center gap-1.5 sm:flex">
             <Activity className="h-3 w-3 text-[#10B981]" />
             <span>{isomorphicMode ? 'Isomorphic TS Engine' : 'Spec Mode'}</span>
           </span>

@@ -50,7 +50,7 @@ export function RuleStudio({
 
   return (
     <div className="studio-dot-grid h-full w-full overflow-y-auto">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-20 pt-20">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pb-24 pt-28 sm:pb-20 sm:pt-20">
         {/* Top Preset Selector Strip */}
         <div className="studio-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
           <div className="flex flex-wrap items-center gap-1.5">

@@ -71,6 +71,7 @@ describe('runAdversarialFuzzer — all presets & patching', () => {
       expect(vuln.vulnerable).toBe(true);
       expect(vuln.status).toBe('Exploitable');
       expect(vuln.deviationGain).toBeGreaterThan(0);
+      expect(vuln.deviationGain).toBe(vuln.shrinkSteps[vuln.shrinkSteps.length - 1].exploitProfit);
       expect(vuln.minimalCounterexample.length).toBeGreaterThan(0);
 
       // Verify shrinking step reduces count when multiple steps exist
