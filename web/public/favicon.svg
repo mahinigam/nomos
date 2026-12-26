@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <defs>
+    <!-- Sunlit porcelain-sky studio squircle -->
+    <linearGradient id="bg" x1="6" y1="2" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#F2F6FD"/>
+      <stop offset="100%" stop-color="#DCE7F7"/>
+    </linearGradient>
+
+    <!-- Soft ambient zenith bloom inside tile -->
+    <radialGradient id="glow" cx="28" cy="18" r="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="55%" stop-color="#E0EDFF" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#DCE7F7" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Prism facet gradients (Paper & Prism Lab tokens) -->
+    <linearGradient id="facetTL" x1="15" y1="14" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="facetTR" x1="32" y1="10" x2="49" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="facetBL" x1="14" y1="31" x2="32" y2="53" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="facetBR" x1="32" y1="31" x2="50" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+
+    <!-- Inner crown highlight -->
+    <linearGradient id="crownEdge" x1="32" y1="9" x2="32" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.3"/>
+    </linearGradient>
+
+    <!-- Tilted golden-to-mint orbital arc -->
+    <linearGradient id="orbitBack" x1="6" y1="33" x2="58" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.4"/>
+      <stop offset="50%" stop-color="#FBBF24" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0.58"/>
+    </linearGradient>
+    <linearGradient id="orbitFront" x1="6" y1="33" x2="58" y2="33" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F59E0B"/>
+      <stop offset="52%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+
+    <!-- Soft contact shadow under prism -->
+    <radialGradient id="prismShadow" cx="32" cy="55" r="14" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0F172A" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0F172A" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Full-bleed squircle tile for maximum clarity at 16×16 -->
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#bg)"/>
+  <rect x="1" y="1" width="62" height="62" rx="17" fill="url(#glow)"/>
+  <rect x="1.75" y="1.75" width="60.5" height="60.5" rx="16.25" stroke="#0F172A" stroke-opacity="0.13" stroke-width="1.5"/>
+
+  <!-- Soft contact shadow -->
+  <ellipse cx="32" cy="55" rx="13.5" ry="3.2" fill="url(#prismShadow)"/>
+
+  <!-- Back half of tilted repeated-game orbital ring -->
+  <g transform="rotate(-17 32 33)">
+    <path d="M6.5 33C6.5 27.6 17.9 23.2 32 23.2C46.1 23.2 57.5 27.6 57.5 33"
+          stroke="url(#orbitBack)" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Faceted Nash Octahedron / Prism -->
+  <g>
+    <!-- Top-left facet (Cobalt) -->
+    <polygon points="32,9.5 13.5,32 32,35.5" fill="url(#facetTL)"/>
+    <!-- Top-right facet (Iris Violet) -->
+    <polygon points="32,9.5 50.5,32 32,35.5" fill="url(#facetTR)"/>
+    <!-- Bottom-left facet (Deep Cobalt) -->
+    <polygon points="13.5,32 32,52.5 32,35.5" fill="url(#facetBL)"/>
+    <!-- Bottom-right facet (Pareto Mint Jade) -->
+    <polygon points="50.5,32 32,52.5 32,35.5" fill="url(#facetBR)"/>
+
+    <!-- Crisp internal facet ridges for optical sparkle -->
+    <line x1="32" y1="9.5" x2="32" y2="35.5" stroke="url(#crownEdge)" stroke-width="1.3"/>
+    <line x1="13.5" y1="32" x2="32" y2="35.5" stroke="#FFFFFF" stroke-opacity="0.48" stroke-width="1.05"/>
+    <line x1="50.5" y1="32" x2="32" y2="35.5" stroke="#FFFFFF" stroke-opacity="0.58" stroke-width="1.05"/>
+    <line x1="32" y1="35.5" x2="32" y2="52.5" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.05"/>
+
+    <!-- Subtle outer rim keeping silhouette razor-sharp at 16px -->
+    <polygon points="32,9.5 50.5,32 32,52.5 13.5,32"
+             stroke="#0F172A" stroke-opacity="0.16" stroke-width="1.2" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Front half of tilted repeated-game orbital ring + locked orbital nodes -->
+  <g transform="rotate(-17 32 33)">
+    <path d="M57.5 33C57.5 38.4 46.1 42.8 32 42.8C17.9 42.8 6.5 38.4 6.5 33"
+          stroke="url(#orbitFront)" stroke-width="3.3" stroke-linecap="round"/>
+    <!-- Exact ellipse points: x = 32 + 25.5*cos(θ), y = 33 + 9.8*sin(θ) -->
+    <!-- Marigold equilibrium node at θ = 135° -->
+    <circle cx="13.97" cy="39.93" r="3.6" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.7"/>
+    <!-- Coral-rose attacker probe at θ = 36° -->
+    <circle cx="52.63" cy="38.76" r="4.3" fill="#F43F5E" stroke="#FFFFFF" stroke-width="1.8"/>
+  </g>
+
+  <!-- Sparkling center equilibrium vertex -->
+  <circle cx="32" cy="35.5" r="2.2" fill="#FFFFFF" fill-opacity="0.96"/>
+</svg>
