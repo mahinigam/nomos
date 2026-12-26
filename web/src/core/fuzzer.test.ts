@@ -156,14 +156,19 @@ describe('runAdversarialFuzzer — rejects inverted operators and absurd thresho
   const brokenCases = [
     { id: 'structuring', src: 'rule structuring_bad: window 60m, block if count <= 2 and sum >= 8500 and max < 10000' },
     { id: 'structuring', src: 'rule structuring_huge: window 60m, block if count >= 999999 and sum >= 8500 and max < 10000' },
+    { id: 'structuring', src: 'rule structuring_flag_only: window 10m, flag if count >= 1' },
+    { id: 'structuring', src: 'rule structuring_short_win: window 10m, block if count >= 1' },
     { id: 'velocity', src: 'rule velocity_huge: window 15m, block if count >= 999999 and sum >= 5000' },
     { id: 'velocity', src: 'rule velocity_inv: window 15m, block if count <= 2 and sum >= 5000' },
+    { id: 'velocity', src: 'rule velocity_inv_3: window 15m, block if count <= 3 and sum >= 5000' },
     { id: 'credit', src: 'rule credit_inv: window 60m, penalize if utilization <= 80 and sum >= 8000' },
     { id: 'credit', src: 'rule credit_huge: window 60m, penalize if utilization >= 80 and sum >= 999999' },
     { id: 'auction', src: 'rule vcg_inv: window 1m, award if bid <= 2 and min >= 0' },
     { id: 'auction', src: 'rule vcg_huge: window 1m, award if bid >= 999999999 and min >= 0' },
     { id: 'signaling', src: 'rule bayesian_inv: window 60m, verify if signal_cost <= 999999 and sum >= 1000' },
-    { id: 'signaling', src: 'rule bayesian_huge: window 60m, verify if signal_cost >= 999999 and sum >= 1000' }
+    { id: 'signaling', src: 'rule bayesian_huge: window 60m, verify if signal_cost >= 999999 and sum >= 1000' },
+    { id: 'signaling', src: 'rule signal_no_cost: window 60m, verify if sum >= 1000' },
+    { id: 'signaling', src: 'rule bayesian_wrong_action: window 60m, block if signal_cost >= 250 and sum >= 1000' }
   ];
 
   it.each(brokenCases)('marks "$src" as Exploitable', ({ id, src }) => {

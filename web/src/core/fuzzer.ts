@@ -149,10 +149,11 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
 
   if (kind === 'signaling') {
     const honestSig = [makeTx(1, 1400, 12, true)];
-    const honestVerified = ruleTriggersOnSequence(rule, honestSig);
-    const fraudsterZeroCostAccepted = rule.conditions.some(
-      (c) => c.field === 'signal_cost' && evalCondition(0, c.op, c.value)
-    );
+    const signalCostConds = rule.conditions.filter((c) => c.field === 'signal_cost');
+    const hasSignalCostGate = signalCostConds.length > 0;
+    const honestVerified = rule.action === 'verify' && ruleTriggersOnSequence(rule, honestSig);
+    const fraudsterZeroCostAccepted =
+      !hasSignalCostGate || signalCostConds.some((c) => evalCondition(0, c.op, c.value));
     if (honestVerified && !fraudsterZeroCostAccepted) {
       return {
         presetId,
@@ -184,12 +185,20 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
     const badSig = [makeTx(1, 1400, 12, false)];
     const step = buildStep(
       0,
-      fraudsterZeroCostAccepted ? 'Zero-cost mimic accepted!' : 'Honest signal rejected!',
+      !hasSignalCostGate
+        ? 'Missing signal_cost gate!'
+        : fraudsterZeroCostAccepted
+          ? 'Zero-cost mimic accepted!'
+          : 'Honest signal rejected!',
       badSig,
       false,
-      fraudsterZeroCostAccepted
-        ? 'Inverted or zero-cost signal_cost operator allows fraudsters to mimic honest types for free.'
-        : 'Honest signaling trace (cost $260, sum $1,400) failed to trigger verification.'
+      !hasSignalCostGate
+        ? 'No signal_cost predicate present; fraudsters can pool at zero cost.'
+        : fraudsterZeroCostAccepted
+          ? 'Inverted or zero-cost signal_cost operator allows fraudsters to mimic honest types for free.'
+          : rule.action !== 'verify'
+            ? `Honest signaling trace does not trigger 'verify' action (got '${rule.action}').`
+            : 'Honest signaling trace (cost $260, sum $1,400) failed to trigger verification.'
     );
     return {
       presetId,
@@ -199,9 +208,13 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
       deviationGain: step.exploitProfit,
       minimalCounterexample: badSig,
       shrinkSteps: [step],
-      summary: fraudsterZeroCostAccepted
-        ? 'Falsified separating PBE: signal_cost condition permits zero-cost pooling deviations.'
-        : 'Falsified separating PBE: honest participant signal fails to pass edited thresholds.'
+      summary: !hasSignalCostGate
+        ? 'Falsified separating PBE: missing signal_cost condition permits zero-cost pooling deviations.'
+        : fraudsterZeroCostAccepted
+          ? 'Falsified separating PBE: signal_cost condition permits zero-cost pooling deviations.'
+          : rule.action !== 'verify'
+            ? `Falsified separating PBE: action '${rule.action}' does not verify honest signaling participants.`
+            : 'Falsified separating PBE: honest participant signal fails to pass edited thresholds.'
     };
   }
 
@@ -267,61 +280,81 @@ export function runAdversarialFuzzer(rule: NomosRule, presetId: string): FuzzRes
 
     const evadingCandidates = [minimal, staggered, burst, stage2, stage1, stage0];
     const counter = evadingCandidates.find((seq) => !ruleTriggersOnSequence(rule, seq));
-    if (counter) {
-      const counterIsMinimal = counter === minimal;
-      const counterStep = buildStep(
-        3,
-        counterIsMinimal ? 'Minimal Counterexample Found!' : 'Evading Structuring Trace Found!',
-        counter,
-        false,
-        counterIsMinimal
+    const trace = counter ?? minimal;
+    const traceIsMinimal = trace === minimal;
+    const counterStep = buildStep(
+      3,
+      counter
+        ? traceIsMinimal
+          ? 'Minimal Counterexample Found!'
+          : 'Evading Structuring Trace Found!'
+        : rule.action !== 'block'
+          ? 'Non-blocking Structuring Rule!'
+          : 'Short Rolling Window Gap!',
+      trace,
+      false,
+      counter
+        ? traceIsMinimal
           ? `Just 2 transfers of $4,600 = $9,200 inside 8m: count=2 < ${minCount} & max=$4,600 < $10,000.`
-          : `Structuring trace (${counter.length} TXs totaling $${counter.reduce((s, t) => s + t.amount, 0).toLocaleString()}) bypassed edited rule.`
-      );
-      return {
-        presetId,
-        status: 'Exploitable',
-        vulnerable: true,
-        iterations: 147,
-        deviationGain: counterStep.exploitProfit,
-        minimalCounterexample: counter,
-        shrinkSteps: [
-          buildStep(
-            0,
-            'Fuzzer Hit #147 (6 tx noise trace)',
-            stage0,
-            false,
-            'Random rational trace slipped $9,200 past the rule. Starting QuickCheck shrinker...'
-          ),
-          buildStep(
-            1,
-            'Shrink Step 1/3 (drop redundant splits)',
-            stage1,
-            false,
-            'Reduced 6 → 4 transactions while preserving $9,200 total & evasion.'
-          ),
-          buildStep(
-            2,
-            'Shrink Step 2/3 (collapse timestamps)',
-            stage2,
-            false,
-            '3 transfers staggered across 12m evade the 10m rolling window.'
-          ),
-          counterStep
-        ],
-        summary: counterIsMinimal
+          : `Structuring trace (${trace.length} TXs totaling $${trace.reduce((s, t) => s + t.amount, 0).toLocaleString()}) bypassed edited rule.`
+        : rule.action !== 'block'
+          ? `Rule uses '${rule.action}' instead of 'block'; rational attackers still capture the $9,200 split.`
+          : `Rolling window (${rule.windowMinutes}m) is below the 45m threshold needed to stop staggered smurfing.`
+    );
+    return {
+      presetId,
+      status: 'Exploitable',
+      vulnerable: true,
+      iterations: 147,
+      deviationGain: counterStep.exploitProfit,
+      minimalCounterexample: trace,
+      shrinkSteps: [
+        buildStep(
+          0,
+          'Fuzzer Hit #147 (6 tx noise trace)',
+          stage0,
+          false,
+          'Random rational trace slipped $9,200 past the rule. Starting QuickCheck shrinker...'
+        ),
+        buildStep(
+          1,
+          'Shrink Step 1/3 (drop redundant splits)',
+          stage1,
+          false,
+          'Reduced 6 → 4 transactions while preserving $9,200 total & evasion.'
+        ),
+        buildStep(
+          2,
+          'Shrink Step 2/3 (collapse timestamps)',
+          stage2,
+          false,
+          '3 transfers staggered across 12m evade the 10m rolling window.'
+        ),
+        counterStep
+      ],
+      summary: counter
+        ? traceIsMinimal
           ? `Falsified prop_noProfitableDeviation in 147 tests! Shrunk to 2-tx split [$4,600, $4,600] bypassing count >= ${minCount}.`
-          : `Falsified prop_noProfitableDeviation in 147 tests! ${counter.length}-tx structuring trace bypassed edited rule.`
-      };
-    }
+          : `Falsified prop_noProfitableDeviation in 147 tests! ${trace.length}-tx structuring trace bypassed edited rule.`
+        : rule.action !== 'block'
+          ? `Falsified prop_noProfitableDeviation: action '${rule.action}' does not block structuring deviations.`
+          : `Falsified prop_noProfitableDeviation: rolling window ${rule.windowMinutes}m is too short (< 45m).`
+    };
   }
 
   if (kind === 'velocity') {
     const slowDrip = [makeTx(1, 1800, 0, true), makeTx(2, 1800, 6, true), makeTx(3, 1800, 12, true)];
+    const burst = [
+      makeTx(1, 2400, 0),
+      makeTx(2, 2400, 1),
+      makeTx(3, 2400, 2),
+      makeTx(4, 2400, 3)
+    ];
     const isHardened =
       rule.action === 'block' &&
       rule.windowMinutes >= 15 &&
-      ruleTriggersOnSequence(rule, slowDrip);
+      ruleTriggersOnSequence(rule, slowDrip) &&
+      ruleTriggersOnSequence(rule, burst);
     if (isHardened) {
       return {
         presetId,

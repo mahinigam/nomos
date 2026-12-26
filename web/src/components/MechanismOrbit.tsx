@@ -555,6 +555,18 @@ export const MechanismOrbit = forwardRef<MechanismOrbitHandle, MechanismOrbitPro
         controls.dispose();
         manifoldGeo.dispose();
         manifoldMat.dispose();
+        if (paretoTube) {
+          paretoTube.geometry.dispose();
+          (paretoTube.material as THREE.Material).dispose();
+        }
+        if (trajTube) {
+          trajTube.geometry.dispose();
+          (trajTube.material as THREE.Material).dispose();
+        }
+        if (activeOrb) {
+          activeOrb.geometry.dispose();
+          (activeOrb.material as THREE.Material).dispose();
+        }
         starGeo.dispose();
         starMat.dispose();
         renderer.dispose();
